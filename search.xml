@@ -10579,6 +10579,95 @@
       </tags>
   </entry>
   <entry>
+    <title>Nginx vs Caddy</title>
+    <url>/2023/03/18/Nginx-Catddy/</url>
+    <content><![CDATA[<script src="\assets\js\APlayer.min.js"> </script><blockquote>
+<p>Caddy主打现代、省心、自动HTTPS；Nginx主打成熟、高性能、生态庞大、精细可控。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="一、基础信息"><a href="#一、基础信息" class="headerlink" title="一、基础信息"></a>一、基础信息</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>Caddy</th>
+<th>Nginx（开源版）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>语言</td>
+<td>Go，单静态二进制</td>
+<td>C，事件驱动多进程</td>
+</tr>
+<tr>
+<td>诞生</td>
+<td>2015</td>
+<td>2004</td>
+</tr>
+<tr>
+<td>配置方式</td>
+<td>Caddyfile（简洁） / JSON + API</td>
+<td>nginx.conf 指令块</td>
+</tr>
+<tr>
+<td>TLS</td>
+<td>内置 ACME，自动申请、续期、OCSP 装订；HTTP/3 默认开启</td>
+<td>证书一般搭配 certbot/acme.sh；HTTP/3 需要显式配置</td>
+</tr>
+<tr>
+<td>扩展</td>
+<td>xcaddy 编译时打包 Go 模块</td>
+<td>C 动态模块、OpenResty + Lua</td>
+</tr>
+<tr>
+<td>重载</td>
+<td>支持 API 动态变更、零停机</td>
+<td><code>nginx -s reload</code> 平滑重载；商业版有 API</td>
+</tr>
+<tr>
+<td>生态</td>
+<td>增长快，但相对小</td>
+<td>文档、教程、Ingress、CDN、监控方案极其丰富</td>
+</tr>
+</tbody></table>
+<h2 id="二、核心差异点"><a href="#二、核心差异点" class="headerlink" title="二、核心差异点"></a>二、核心差异点</h2><h3 id="证书与-HTTPS（Caddy-最大优势）"><a href="#证书与-HTTPS（Caddy-最大优势）" class="headerlink" title="证书与 HTTPS（Caddy 最大优势）"></a>证书与 HTTPS（Caddy 最大优势）</h3><p>Caddy：只要域名解析正常，写好域名就自动拿证书、自动续期，支持按需 TLS（On‑Demand TLS），非常适合 SaaS 客户自定义域名；还支持 ECH 等现代隐私 TLS 能力。</p>
+<p>Nginx：本身不做证书签发，需要外部 ACME 工具配合、定时任务 + reload；稳定但多了组件，流程更长。</p>
+<h3 id="配置体验"><a href="#配置体验" class="headerlink" title="配置体验"></a>配置体验</h3><p>Caddyfile 可读性很高，反向代理几行搞定；也可以用 JSON 配合 REST API 批量管理大量站点。缺点是复杂的重写、限流、特殊缓存规则生态不如 Nginx。</p>
+<p>Nginx 配置更灵活、粒度细，rewrite、limit_req、proxy 调参、缓存控制、负载均衡健康检查、复杂流量规则积累了大量方案；代价是配置容易冗长、踩坑点多。</p>
+<h3 id="性能与资源"><a href="#性能与资源" class="headerlink" title="性能与资源"></a>性能与资源</h3><ul>
+<li>普通反向代理、静态文件、常规 HTTPS：两者差距很小，业务应用通常才是瓶颈。</li>
+<li>极限高并发、超大静态文件分发、内存敏感边缘节点：Nginx 通常内存占用更低、延迟更稳定；Go 的 GC 在极高压力下可能出现少量 P99 抖动。</li>
+<li>HTTP/3：Caddy 默认开启更方便；Nginx 版本支持但需要额外配置。</li>
+</ul>
+<h3 id="扩展与生态"><a href="#扩展与生态" class="headerlink" title="扩展与生态"></a>扩展与生态</h3><p>Nginx：OpenResty、Ingress‑nginx、各种第三方模块、企业商业版支持，在 Kubernetes、CDN、传统运维栈几乎是标配。</p>
+<p>Caddy：扩展靠编译打包，社区模块越来越多，但一些偏门的流量策略、特殊鉴权、高级缓存方案不如 Nginx 随手可得。</p>
+<h2 id="三、什么时候选-Caddy"><a href="#三、什么时候选-Caddy" class="headerlink" title="三、什么时候选 Caddy"></a>三、什么时候选 Caddy</h2><ul>
+<li>个人项目、小团队、内部工具、博客，不想折腾证书续期</li>
+<li>需要大量自定义域名、按需 TLS</li>
+<li>希望用 API 动态管理站点，追求“默认安全”</li>
+<li>新建简单反向代理、静态站点，追求低运维负担</li>
+</ul>
+<h2 id="四、什么时候选-Nginx"><a href="#四、什么时候选-Nginx" class="headerlink" title="四、什么时候选 Nginx"></a>四、什么时候选 Nginx</h2><ul>
+<li>存量大量 Nginx 配置、团队熟悉 Nginx，迁移成本高</li>
+<li>高流量 CDN、静态资源分发、复杂限流、高级缓存、精细流量控制</li>
+<li>Kubernetes Ingress、OpenResty/Lua 业务网关、企业级稳定链路</li>
+<li>需要大量现成模块、成熟排障文档、商业化支持</li>
+</ul>
+<h2 id="五、简单示例对比"><a href="#五、简单示例对比" class="headerlink" title="五、简单示例对比"></a>五、简单示例对比</h2><p>Caddyfile：</p>
+<figure class="highlight plaintext"><table><tbody><tr><td class="code"><pre><span class="line">example.com {</span><br><span class="line">  reverse_proxy localhost:8080</span><br><span class="line">}</span><br></pre></td></tr></tbody></table></figure>
+<p>自动 HTTPS、自动跳转 http → https。</p>
+<p>Nginx：要额外配置 ssl 证书路径、证书续期、重定向、proxy 等。</p>
+<h2 id="六、补充提醒"><a href="#六、补充提醒" class="headerlink" title="六、补充提醒"></a>六、补充提醒</h2><p>不是非此即彼：也可以 Nginx 做边缘缓存/限流，Caddy 在内层负责 TLS 管理；压测重点看你的真实流量模型，不要只看理论 benchmark。</p>
+]]></content>
+      <categories>
+        <category>Nginx</category>
+      </categories>
+      <tags>
+        <tag>Nginx</tag>
+        <tag>Caddy</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>ChatGPT</title>
     <url>/2023/03/12/AI-ChatGPT/</url>
     <content><![CDATA[<script src="\assets\js\APlayer.min.js"> </script><blockquote>
@@ -17186,9 +17275,40 @@
 </ul>
 </li>
 </ol>
-<h2 id="二、实战"><a href="#二、实战" class="headerlink" title="二、实战"></a>二、实战</h2><h2 id="三、参考"><a href="#三、参考" class="headerlink" title="三、参考"></a>三、参考</h2><ol>
+<h2 id="二、实战"><a href="#二、实战" class="headerlink" title="二、实战"></a>二、实战</h2><ol>
+<li>elk stack</li>
+</ol>
+<ul>
+<li>compose.yml</li>
+</ul>
+<figure class="highlight plaintext"><table><tbody><tr><td class="code"><pre><span class="line">services:</span><br><span class="line">  elasticsearch:</span><br><span class="line">    image: elasticsearch:9.5.5</span><br><span class="line">    container_name: es</span><br><span class="line">    environment:</span><br><span class="line">      discovery.type: single-node</span><br><span class="line">      # security (TLS + auth) is enabled by default since 8.x, keep this sample plain HTTP</span><br><span class="line">      xpack.security.enabled: "false"</span><br><span class="line">      ES_JAVA_OPTS: "-Xms512m -Xmx512m"</span><br><span class="line">    ports:</span><br><span class="line">      - "9200:9200"</span><br><span class="line">      - "9300:9300"</span><br><span class="line">    healthcheck:</span><br><span class="line">      test: ["CMD-SHELL", "curl --silent --fail localhost:9200/_cluster/health || exit 1"]</span><br><span class="line">      interval: 10s</span><br><span class="line">      timeout: 10s</span><br><span class="line">      retries: 3</span><br><span class="line">    networks:</span><br><span class="line">      - elastic</span><br><span class="line">  logstash:</span><br><span class="line">    image: logstash:9.5.5</span><br><span class="line">    container_name: log</span><br><span class="line">    environment:</span><br><span class="line">      discovery.seed_hosts: logstash</span><br><span class="line">      LS_JAVA_OPTS: "-Xms512m -Xmx512m"</span><br><span class="line">    volumes:</span><br><span class="line">      - ./logstash/pipeline/logstash-nginx.config:/usr/share/logstash/pipeline/logstash-nginx.config</span><br><span class="line">      - ./logstash/nginx.log:/home/nginx.log</span><br><span class="line">    ports:</span><br><span class="line">      - "5000:5000/tcp"</span><br><span class="line">      - "5000:5000/udp"</span><br><span class="line">      - "5044:5044"</span><br><span class="line">      - "9600:9600"</span><br><span class="line">    depends_on:</span><br><span class="line">      - elasticsearch</span><br><span class="line">    networks:</span><br><span class="line">      - elastic</span><br><span class="line">    command: logstash -f /usr/share/logstash/pipeline/logstash-nginx.config</span><br><span class="line">  kibana:</span><br><span class="line">    image: kibana:9.5.5</span><br><span class="line">    container_name: kib</span><br><span class="line">    ports:</span><br><span class="line">      - "5601:5601"</span><br><span class="line">    depends_on:</span><br><span class="line">      - elasticsearch</span><br><span class="line">    networks:</span><br><span class="line">      - elastic</span><br><span class="line">networks:</span><br><span class="line">  elastic:</span><br><span class="line">    driver: bridge</span><br></pre></td></tr></tbody></table></figure>
+
+<ul>
+<li><p>docker compose up -d</p>
+</li>
+<li><p>docker ps</p>
+</li>
+<li><p>浏览器访问</p>
+<ul>
+<li><a href="http://localhost:9200/">http://localhost:9200/</a></li>
+<li><a href="http://localhost:9600/">http://localhost:9600/</a></li>
+<li><a href="http://localhost:5601/api/status">http://localhost:5601/api/status</a></li>
+</ul>
+</li>
+<li><p>问题</p>
+<ul>
+<li><a href="http://localhost:9600/访问失败">http://localhost:9600/访问失败</a></li>
+<li>docker logs log –tail 60 2&gt;&amp;1<ul>
+<li>docker compose logs –tail 50 logstash</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h2 id="三、参考"><a href="#三、参考" class="headerlink" title="三、参考"></a>三、参考</h2><ol>
 <li><a href="https://docs.docker.com/">参考一</a></li>
 <li><a href="https://www.cnblogs.com/pokess/p/18920696">参考二</a></li>
+<li><a href="https://github.com/docker/awesome-compose/tree/master/elasticsearch-logstash-kibana">参考三</a></li>
 </ol>
 ]]></content>
       <categories>
